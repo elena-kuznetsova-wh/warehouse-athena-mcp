@@ -1,0 +1,8 @@
+mcp>=1.0.0
+starlette>=0.37.0
+uvicorn[standard]>=0.29.0
+pandas==2.2.3
+boto3==1.36.9
+botocore==1.36.9
+Jinja2==3.1.5
+sentry-sdk==2.20.0

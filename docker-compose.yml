@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  mcp-athena-server:
+    build:
+      context: ..
+      dockerfile: mcp_athena_analytics/Dockerfile
+    container_name: mcp-athena-server
+    restart: unless-stopped
+
+    # Port mapping (accessible from host and other containers)
+    ports:
+      - '8000:8000'
+
+    # Environment file (from host home directory)
+    env_file:
+      - ${HOME}/.mcp_athena_analytics.env
+
+    # Additional environment variables
+    environment:
+      - PYTHONPATH=/app
+
+    # Mount AWS credentials (read-only)
+    volumes:
+      - ${HOME}/.aws:/home/mcp/.aws:ro
+      - ../tmp:/app/tmp
+
+    # Network (shared with claude-sandbox)
+    networks:
+      - claude-network
+
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 4G
+        reservations:
+          cpus: '1'
+          memory: 2G
+
+    # Health check
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:8000/health']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+networks:
+  claude-network:
+    driver: bridge
+    name: claude-network
+    external: true
