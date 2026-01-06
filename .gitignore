@@ -1,0 +1,63 @@
+# Python
+*.pyc
+__pycache__/
+*.pyo
+*.pyd
+.Python
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Environment files
+.env
+.env.local*
+
+# Logs
+*.log
+tmp/
+*.pid
+
+# IDE
+.vscode/settings.json
+.idea/
+.idea/*
+.idea/**
+.idea/*.*
+/**/.idea/*
+.DS_Store
+
+# Local cache
+*_local_cache.*
+*_log.*
+
+# Scratch/temporary test scripts
+scratch_*.py
+scratch/
+
+# Code review files
+/REVIEW-*.md
+/REVIEW-HARD-*.md
+
+# Local configuration
+.mcp.json
+*.diff
+
+# Docker local overrides
+docker-compose.override.yml
+
+# mypy
+.mypy_cache/
+lint/.mypy_cache/
+
+# pytest
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Distribution / packaging
+dist/
+build/
+*.egg-info/

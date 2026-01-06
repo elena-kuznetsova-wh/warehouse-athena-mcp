@@ -5,9 +5,9 @@ from logging import LogRecord
 from types import TracebackType
 from typing import Any
 
-from mcp_athena_analytics.lib import jsonutils
-from mcp_athena_analytics.lib.enums import MigrationName
-from mcp_athena_analytics.lib.jsonutils import json_serial
+from lib import jsonutils
+from lib.enums import MigrationName
+from lib.jsonutils import json_serial
 
 
 def json_dumps(obj: Any) -> str:
@@ -47,7 +47,7 @@ class LogContext:
     migration: MigrationName | str = ''
 
     @classmethod
-    def set(cls, clear_others=False, **kw):
+    def set(cls, clear_others: bool = False, **kw: Any) -> None:
         if clear_others:
             cls.clear()
         for key, value in kw.items():
@@ -57,11 +57,11 @@ class LogContext:
                 setattr(cls, key, value)
 
     @classmethod
-    def get(cls, name):
+    def get(cls, name: str) -> Any:
         return getattr(cls, name, None)
 
     @classmethod
-    def clear(cls):
+    def clear(cls) -> None:
         cls.channel = ''
         cls.job = ''
         cls.request_id = ''
@@ -76,10 +76,16 @@ class BaseFormat(logging.Formatter):
     MAX_LOG_SIZE: int = 0
 
     @staticmethod
-    def find(*args, **kwargs):
+    def find(*args: Any, **kwargs: Any) -> int:
         return -1
 
-    def formatException(self, exc_info):
+    def formatException(
+        self,
+        exc_info: (
+            tuple[type[BaseException], BaseException, TracebackType | None]
+            | tuple[None, None, None]
+        ),
+    ) -> str:
         s = super().formatException(exc_info)
         rows = s.split('\n')
         rows[-1] = '  ' + rows[-1]
@@ -89,7 +95,12 @@ class BaseFormat(logging.Formatter):
         extra = record.__dict__
         log_extra_data = str(extra.get('extra_data', ''))
         if record.exc_info:
-            log_extra_data = self._format_tb(record.exc_info, log_extra_data)
+            # Ensure exc_info is tuple with 3 elements, not tuple[None, None, None]
+            if record.exc_info != (None, None, None):
+                exc_info_typed: tuple[
+                    type[BaseException], BaseException, TracebackType | None
+                ] = record.exc_info  # type: ignore[assignment]
+                log_extra_data = self._format_tb(exc_info_typed, log_extra_data)
 
         data = {
             'log_message': record.getMessage(),
@@ -109,7 +120,9 @@ class BaseFormat(logging.Formatter):
             'pathname': record.pathname,
             'lineno': record.lineno,
             'log_ts': record.created,
-            'log_date': datetime.strftime(datetime.fromtimestamp(record.created), self.datefmt),
+            'log_date': datetime.strftime(
+                datetime.fromtimestamp(record.created), self.datefmt or '%Y-%m-%d %H:%M:%S'
+            ),
         }
         return self._format(data)
 
@@ -123,16 +136,17 @@ class BaseFormat(logging.Formatter):
         exc_info: tuple[type[BaseException], BaseException, TracebackType | None],
         log_extra_data: str,
     ) -> str:
+        tb_formatted_str: str
         try:
             _, _, tb = exc_info
-            tb_formatted = traceback.format_tb(tb)
-            tb_formatted = '\n'.join(tb_formatted)
+            tb_formatted_list = traceback.format_tb(tb)
+            tb_formatted_str = '\n'.join(tb_formatted_list)
         except Exception:
-            tb_formatted = ''
+            tb_formatted_str = ''
 
-        if log_extra_data and tb_formatted:
-            return f'{log_extra_data}\n{tb_formatted}'
-        return log_extra_data or tb_formatted
+        if log_extra_data and tb_formatted_str:
+            return f'{log_extra_data}\n{tb_formatted_str}'
+        return log_extra_data or tb_formatted_str
 
     @classmethod
     def _truncate_log(cls, data: dict[str, Any]) -> dict[str, Any]:
@@ -154,14 +168,14 @@ class BaseFormat(logging.Formatter):
 class JsonFormatter(BaseFormat):
     @classmethod
     def _format(cls, data: dict[str, Any]) -> str:
-        data = cls._truncate_log(data)
-        data = json_dumps(data)
-        return f'{data}\n'
+        truncated = cls._truncate_log(data)
+        json_str = json_dumps(truncated)
+        return f'{json_str}\n'
 
 
 class TextFormatter(BaseFormat):
     @classmethod
-    def _get_context_msg(cls):
+    def _get_context_msg(cls) -> str:
         context_msg = ''
         for k in dir(LogContext):
             if k.startswith('__'):
@@ -197,50 +211,50 @@ class TextFormatter(BaseFormat):
         )
 
 
-class JsonStreamHandler(logging.StreamHandler):
-    def __init__(self, stream=None):
+class JsonStreamHandler(logging.StreamHandler[Any]):
+    def __init__(self, stream: Any = None) -> None:
         super().__init__(stream)
         formatter = JsonFormatter(datefmt='%Y-%m-%dT%H:%M:%SZ', style='{')
         self.setFormatter(formatter)
 
 
-class TextStreamHandler(logging.StreamHandler):
-    def __init__(self, stream=None):
+class TextStreamHandler(logging.StreamHandler[Any]):
+    def __init__(self, stream: Any = None) -> None:
         super().__init__(stream)
         formatter = TextFormatter(datefmt='%Y-%m-%dT%H:%M:%SZ', style='{')
         self.setFormatter(formatter)
 
 
 class WarehouseLogger(logging.Logger):
-    def __init__(self, name, level=logging.WARNING):
+    def __init__(self, name: str, level: int = logging.WARNING) -> None:
         super().__init__(name, level)
         self.set_context()
 
-    def set_context(self, clear_others=False, **kwargs):
+    def set_context(self, clear_others: bool = False, **kwargs: Any) -> None:
         LogContext.set(clear_others, **kwargs)
 
-    def info(
+    def info(  # type: ignore[override]
         self,
         msg: str,
-        *args,
+        *args: Any,
         data: Any = None,
         extra_data: Any = None,
-        number: float = None,
-        **kwargs,
+        number: float | None = None,
+        **kwargs: Any,
     ) -> None:
         self._log_with_additional_fields(
             logging.INFO, msg, args, data=data, extra_data=extra_data, number=number, **kwargs
         )
 
-    def warning(
+    def warning(  # type: ignore[override]
         self,
         msg: str,
-        *args,
+        *args: Any,
         data: Any = None,
         extra_data: Any = None,
-        number: float = None,
+        number: float | None = None,
         sentry_skip: bool = False,
-        **kwargs,
+        **kwargs: Any,
     ) -> None:
         self._log_with_additional_fields(
             logging.WARNING,
@@ -253,15 +267,15 @@ class WarehouseLogger(logging.Logger):
             **kwargs,
         )
 
-    def error(
+    def error(  # type: ignore[override]
         self,
         msg: str,
-        *args,
+        *args: Any,
         data: Any = None,
         extra_data: Any = None,
-        number: float = None,
+        number: float | None = None,
         sentry_skip: bool = False,
-        **kwargs,
+        **kwargs: Any,
     ) -> None:
         self._log_with_additional_fields(
             logging.ERROR,
@@ -274,14 +288,14 @@ class WarehouseLogger(logging.Logger):
             **kwargs,
         )
 
-    def debug(
+    def debug(  # type: ignore[override]
         self,
         msg: str,
-        *args,
+        *args: Any,
         data: Any = None,
         extra_data: Any = None,
-        number: float = None,
-        **kwargs,
+        number: float | None = None,
+        **kwargs: Any,
     ) -> None:
         self._log_with_additional_fields(
             logging.DEBUG, msg, args, data=data, extra_data=extra_data, number=number, **kwargs
@@ -289,9 +303,9 @@ class WarehouseLogger(logging.Logger):
 
     def _log_with_additional_fields(
         self,
-        level,
-        msg,
-        args,
+        level: int,
+        msg: str,
+        args: tuple[Any, ...],
         *,
         data: Any = None,
         extra_data: Any = None,
@@ -299,8 +313,8 @@ class WarehouseLogger(logging.Logger):
         sentry_skip: bool = False,
         exc_info: Any = None,
         stack_info: Any = False,
-        **kwargs,
-    ):
+        **kwargs: Any,
+    ) -> None:
         extra = {
             'data': data,
             'extra_data': extra_data,
@@ -320,4 +334,6 @@ class WarehouseLogger(logging.Logger):
 
 def getLogger(name: str) -> WarehouseLogger:
     logging.setLoggerClass(WarehouseLogger)
-    return logging.getLogger(name)
+    logger = logging.getLogger(name)
+    assert isinstance(logger, WarehouseLogger)
+    return logger

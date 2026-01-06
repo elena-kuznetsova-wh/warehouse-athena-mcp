@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from mcp_athena_analytics.athena_tools import (
+from athena_tools import (
     execute_query,
     get_table_schema,
     list_tables,

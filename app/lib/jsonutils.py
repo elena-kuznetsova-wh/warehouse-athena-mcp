@@ -7,7 +7,7 @@ from typing import Any
 from sqlalchemy import RowMapping
 
 
-def json_serial(obj):
+def json_serial(obj: Any) -> Any:
     if isinstance(obj, datetime):
         return obj.strftime('%Y-%m-%dT%H:%M:%S+00:00')
 
@@ -32,7 +32,7 @@ def json_serial(obj):
 
 
 # todo remove
-def openx_json_serde_serial(obj):
+def openx_json_serde_serial(obj: Any) -> int | float | str | None:
     """Serializer for AWS Firehose correctly parse timestamps and save
     parquet file on S3"""
     if isinstance(obj, datetime):
@@ -43,13 +43,14 @@ def openx_json_serde_serial(obj):
             return int(obj)
         else:
             return float(obj)
+    return None
 
 
-def dumps(obj, default=json_serial, **kwargs) -> str:
+def dumps(obj: Any, default: Any = json_serial, **kwargs: Any) -> str:
     return json.dumps(obj, default=default, **kwargs)
 
 
-def loads(s, **kwargs) -> Any:
+def loads(s: str, **kwargs: Any) -> Any:
     return json.loads(s, **kwargs)
 
 

@@ -1,0 +1,17 @@
+---
+# Bandit configuration file in YAML format
+
+# Directories to exclude from scanning
+exclude_dirs:
+  - .git
+  - __pycache__
+  - .pytest_cache
+  - .mypy_cache
+  - app/model/pg/migrations/versions
+  - .venv
+  - tests
+  - venv
+  - .tox
+  - build
+  - dist
+ 

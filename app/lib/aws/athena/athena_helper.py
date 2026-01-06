@@ -13,9 +13,9 @@ from urllib.parse import urlsplit
 import pandas as pd
 from botocore.client import BaseClient
 from botocore.exceptions import ClientError
-from mcp_athena_analytics.lib import loggerutils
-from mcp_athena_analytics.lib.aws.athena.athena_config import AwsAthenaQuery
-from mcp_athena_analytics.lib.aws.athena.exceptions import (
+from lib import loggerutils
+from lib.aws.athena.athena_config import AwsAthenaQuery, get_athena_query
+from lib.aws.athena.exceptions import (
     AthenaAWSDisabledError,
     AthenaQueryExecutionError,
     HIVECannotOpenSplit,
@@ -23,11 +23,13 @@ from mcp_athena_analytics.lib.aws.athena.exceptions import (
     HIVEPartitionExist,
     S3ObjectNotFoundError,
 )
-from mcp_athena_analytics.lib.aws.aws_auth_helper import create_boto3_session, invalidate_credentials_cache
-from mcp_athena_analytics.lib.aws.aws_profile_config import AWSProfileConfig, get_aws_profile_config
-from mcp_athena_analytics.lib.enums import AthenaQueryNames, AthenaQueryStatuses, AwsProfilesList
-
-from mcp_athena_analytics.settings import (
+from lib.aws.aws_auth_helper import (
+    create_boto3_session,
+    invalidate_credentials_cache,
+)
+from lib.aws.aws_profile_config import AWSProfileConfig, get_aws_profile_config
+from lib.enums import AthenaQueryNames, AthenaQueryStatuses, AwsProfilesList
+from settings import (
     AWS_ATHENA_DB_MAIN,
     AWS_ATHENA_DEFAULT_CACHE_TIMEOUT_MIN,
     AWS_ATHENA_DEFAULT_QUERY_TIMEOUT_SEC,
@@ -86,7 +88,7 @@ class AthenaQueryStatus:
                     )
             raise AthenaQueryExecutionError(
                 execution_id=self.execution_id,
-                athena_error_message=self.error_message,
+                athena_error_message=self.error_message or 'Query failed with no error message',
             )
 
 
@@ -185,7 +187,7 @@ class AthenaResultDataConverter:
 
 class AthenaHelper:
     _aws_profile: AWSProfileConfig
-    _aws_athena_database: str
+    _aws_athena_database: str | None
     _aws_athena_workgroup: str
     _aws_athena_cache_timeout_min: int
     _aws_athena_tmp_dir: str | None
@@ -194,7 +196,7 @@ class AthenaHelper:
     def __init__(
         self,
         aws_profile_name: AwsProfilesList = AwsProfilesList.ATHENA_ANALYTICS_INTERNAL,
-        aws_athena_database: str = AWS_ATHENA_DB_MAIN,
+        aws_athena_database: str | None = AWS_ATHENA_DB_MAIN,
         aws_athena_workgroup: str = AWS_ATHENA_WORKGROUP,
         aws_athena_cache_timeout_min: int = AWS_ATHENA_DEFAULT_CACHE_TIMEOUT_MIN,
         aws_athena_tmp_dir: str | None = AWS_ATHENA_S3_TMP_LOCATION,

@@ -1,9 +1,9 @@
 import dataclasses
 import os
 
-from mcp_athena_analytics.lib import jsonutils, loggerutils
-from mcp_athena_analytics.lib.aws.firehose_utils.exceptions import FirehoseConfigurationError
-from mcp_athena_analytics.lib.enums import AwsProfilesList
+from lib import jsonutils, loggerutils
+from lib.aws.firehose_utils.exceptions import FirehoseConfigurationError
+from lib.enums import AwsProfilesList
 
 logger = loggerutils.getLogger('analytics')
 

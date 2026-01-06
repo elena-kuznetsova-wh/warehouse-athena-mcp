@@ -44,18 +44,16 @@ To ban additional templates, add them to BLACKLISTED_TEMPLATES set below.
 Template names must match enum values in app/lib/enums.py::AthenaQueryNames
 """
 
-# Full ban - destructive operations
+# Full ban - destructive operations and schema modifications
 BLACKLISTED_TEMPLATES: set[str] = {
     'DROP_TABLE',  # Permanently deletes table
     'DROP_TABLE_IF_EXISTS',  # Conditional drop (still destructive)
-    # Add more if needed:
-    # 'MSCK_REPAIR_TABLE',  # Uncomment to ban schema modifications
+    'MSCK_REPAIR_TABLE',  # Schema metadata repair - can corrupt if misused
 }
 
 # Optional: Templates that require extra caution (logged but not blocked)
-RESTRICTED_TEMPLATES: set[str] = {
-    'MSCK_REPAIR_TABLE',  # Schema metadata repair - can corrupt if misused
-}
+# MSCK_REPAIR_TABLE moved to BLACKLISTED_TEMPLATES for MCP security
+RESTRICTED_TEMPLATES: set[str] = set()
 
 # Informational: TABLE_* patterns that create new tables (not blocked)
 # These templates contain CREATE EXTERNAL TABLE statements

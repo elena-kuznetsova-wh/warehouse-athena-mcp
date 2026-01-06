@@ -1,6 +1,6 @@
 from typing import Any
 
-from mcp_athena_analytics.athena_tools import _utils
+from athena_tools import _utils
 
 TOOL_NAME = 'get_table_schema'
 

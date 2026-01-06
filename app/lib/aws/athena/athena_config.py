@@ -5,11 +5,15 @@ from datetime import datetime
 from typing import Any
 
 from jinja2 import Environment, StrictUndefined, Template
-from mcp_athena_analytics.lib import timeutils
-from mcp_athena_analytics.lib.aws.athena.exceptions import TableS3LocationNotFound, TemplateFileNotFoundError
-from mcp_athena_analytics.lib.enums import AthenaQueryNames
-from mcp_athena_analytics.lib.queryutils import strip_sql_comments
-from mcp_athena_analytics.settings import (
+from lib import timeutils
+from lib.aws.athena.exceptions import (
+    TableS3LocationNotFound,
+    TemplateError,
+    TemplateFileNotFoundError,
+)
+from lib.enums import AthenaQueryNames
+from lib.queryutils import strip_sql_comments
+from settings import (
     AWS_ATHENA_BRAND_NAME,
     AWS_ATHENA_QUERY_TEMPLATES_DIR,
     AWS_ATHENA_QUERY_TEMPLATES_STRIP_COMMENTS,
@@ -19,6 +23,11 @@ from mcp_athena_analytics.settings import (
 
 
 def load_query_template(query_template_path: str) -> str:
+    if not AWS_ATHENA_QUERY_TEMPLATES_DIR:
+        raise ValueError(
+            'AWS_ATHENA_QUERY_TEMPLATES_DIR not configured. '
+            'Set environment variable or check settings.py'
+        )
     query_file_path = os.path.join(AWS_ATHENA_QUERY_TEMPLATES_DIR, query_template_path)
     try:
         with open(query_file_path, 'r') as sql_file:
@@ -32,6 +41,11 @@ def load_query_template(query_template_path: str) -> str:
 
 
 def load_jinja_query_template(query_template_path: str) -> Template:
+    if not AWS_ATHENA_QUERY_TEMPLATES_DIR:
+        raise ValueError(
+            'AWS_ATHENA_QUERY_TEMPLATES_DIR not configured. '
+            'Set environment variable or check settings.py'
+        )
     query_file_path = os.path.join(AWS_ATHENA_QUERY_TEMPLATES_DIR, query_template_path)
     try:
         with open(query_file_path, 'r') as sql_file:
@@ -50,15 +64,16 @@ def load_jinja_query_template(query_template_path: str) -> Template:
 class AwsAthenaQuery:
     name: AthenaQueryNames
     query_template: str | Template
-    source_s3_location: str = AWS_ATHENA_S3_DATA_SOURCE_LOCATION
-    aggregation_s3_location: str = AWS_ATHENA_S3_UNLOAD_LOCATION
-    brand: str = AWS_ATHENA_BRAND_NAME
+    source_s3_location: str | None = AWS_ATHENA_S3_DATA_SOURCE_LOCATION
+    aggregation_s3_location: str | None = AWS_ATHENA_S3_UNLOAD_LOCATION
+    brand: str | None = AWS_ATHENA_BRAND_NAME
     version: str = 'latest'
     comment: str | None = None
     available_up_to_date: datetime | None = None
 
-    def __post_init__(self):
-        self.available_up_to_date = timeutils.to_utc(self.available_up_to_date)
+    def __post_init__(self) -> None:
+        if self.available_up_to_date is not None:
+            self.available_up_to_date = timeutils.to_utc(self.available_up_to_date)
 
     def gen_uuid(self, params: dict[str, Any]) -> str:
         query_conf = {
@@ -67,7 +82,7 @@ class AwsAthenaQuery:
             'version': self.version,
         }
         query_conf.update(params)
-        uid = ','.join([f'{k}={v}' for k, v in query_conf])
+        uid = ','.join([f'{k}={v}' for k, v in query_conf.items()])
         return uid
 
     def render(self, params: dict[str, Any] | None = None) -> str:
@@ -94,3 +109,61 @@ class AwsAthenaQuery:
             raise TableS3LocationNotFound(self.name)
 
         return match.group(1)
+
+
+# Validate required settings at module load
+if not AWS_ATHENA_BRAND_NAME:
+    raise ValueError('AWS_ATHENA_BRAND_NAME is required. Set environment variable.')
+
+_BRAND: str = AWS_ATHENA_BRAND_NAME
+
+# System queries for MCP server (minimal set)
+SYS_QUERIES: list[AwsAthenaQuery] = [
+    AwsAthenaQuery(
+        name=AthenaQueryNames.MSCK_REPAIR_TABLE,
+        query_template='MSCK REPAIR TABLE {table}',
+        brand=_BRAND,
+    ),
+    AwsAthenaQuery(
+        name=AthenaQueryNames.SHOW_CREATE_TABLE,
+        query_template='SHOW CREATE TABLE {table}',
+        brand=_BRAND,
+    ),
+    AwsAthenaQuery(
+        name=AthenaQueryNames.DROP_TABLE_IF_EXISTS,
+        query_template='DROP TABLE IF EXISTS {table}',
+        brand=_BRAND,
+    ),
+    AwsAthenaQuery(
+        name=AthenaQueryNames.DROP_TABLE,
+        query_template='DROP TABLE {table}',
+        brand=_BRAND,
+    ),
+]
+
+QUERIES: list[AwsAthenaQuery] = []
+QUERIES.extend(SYS_QUERIES)
+
+
+def get_athena_query(
+    query_name: AthenaQueryNames, query_version: str | None = None
+) -> AwsAthenaQuery:
+    """Get Athena query configuration by name and optional version.
+
+    Args:
+        query_name: Query name from AthenaQueryNames enum
+        query_version: Query version (default: 'latest')
+
+    Returns:
+        AwsAthenaQuery configuration object
+
+    Raises:
+        TemplateError: If query not found in QUERIES list
+    """
+    if query_version is None:
+        query_version = 'latest'
+
+    for query_config in QUERIES:
+        if query_config.name == query_name and query_config.version == query_version:
+            return query_config
+    raise TemplateError(query_name)

@@ -31,11 +31,11 @@ from dataclasses import dataclass
 from typing import Any
 
 import boto3
-import mcp_athena_analytics.settings as settings
+import settings as settings
 from botocore.client import BaseClient
 from botocore.exceptions import ClientError
-from mcp_athena_analytics.lib import loggerutils
-from mcp_athena_analytics.lib.aws.aws_profile_config import AWSProfileConfig
+from lib import loggerutils
+from lib.aws.aws_profile_config import AWSProfileConfig
 
 logger = loggerutils.getLogger('analytics')
 
@@ -184,6 +184,9 @@ def create_boto3_session(aws_config: AWSProfileConfig) -> boto3.Session:
     """
     if not aws_config.uses_irsa:
         logger.info('Using static AWS credentials', extra_data={'profile': aws_config.name.value})
+        from lib.aws.aws_profile_config import DirectKeyCredentials
+
+        assert isinstance(aws_config.creds, DirectKeyCredentials)
         return boto3.Session(
             aws_access_key_id=aws_config.creds.aws_access_key_id,
             aws_secret_access_key=aws_config.creds.aws_secret_access_key,
@@ -231,6 +234,9 @@ def create_boto3_session(aws_config: AWSProfileConfig) -> boto3.Session:
         )
         raise
 
+    from lib.aws.aws_profile_config import IrsaCredentials
+
+    assert isinstance(aws_config.creds, IrsaCredentials)
     start_time = time.time()
     assumed_role = _assume_role_with_retry(
         sts_client=sts_client,

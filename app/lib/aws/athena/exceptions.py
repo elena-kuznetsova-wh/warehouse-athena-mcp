@@ -1,4 +1,4 @@
-from mcp_athena_analytics.lib.enums import AthenaQueryNames
+from lib.enums import AthenaQueryNames
 
 
 class TemplateError(Exception):

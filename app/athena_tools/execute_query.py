@@ -1,13 +1,13 @@
 import itertools
 from typing import Any
 
+import sanitizer
+import validator
+from athena_tools import _utils
 from jinja2 import Environment, StrictUndefined
-
-from mcp_athena_analytics import sanitizer, validator
-from mcp_athena_analytics.athena_tools import _utils
-from mcp_athena_analytics.lib import loggerutils
-from mcp_athena_analytics.lib.aws.athena.athena_config import AwsAthenaQuery
-from mcp_athena_analytics.lib.enums import AthenaQueryNames
+from lib import loggerutils
+from lib.aws.athena.athena_config import AwsAthenaQuery
+from lib.enums import AthenaQueryNames
 
 MS_IN_SEC = 1000
 

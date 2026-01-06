@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from dotenv import load_dotenv as _load_dotenv_origin
-from mcp_athena_analytics.lib import jsonutils, loggerutils, timeutils
+from lib import jsonutils, loggerutils, timeutils
 
 logger = loggerutils.getLogger('app')
 

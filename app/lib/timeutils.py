@@ -82,7 +82,7 @@ def unix_to_dt(value: int, tz: str = 'UTC') -> Optional[datetime]:
     return dt.replace(microsecond=microseconds)
 
 
-def to_iso_format(dt: datetime, default: datetime | None = None) -> Optional[str]:
+def to_iso_format(dt: datetime | None, default: str | None = None) -> str | None:
     if not dt:
         return default
     return dt.strftime('%Y-%m-%dT%H:%M:%S') + iso_timezone(dt)
@@ -93,10 +93,12 @@ def from_iso_format(iso_str: str) -> datetime:
     # do not touch!
     str(dt)
     # Simple workaround for https://github.com/dateutil/dateutil/issues/188
-    return to_utc(dt)
+    result = to_utc(dt)
+    assert result is not None
+    return result
 
 
-def iso_timezone(dt) -> str:
+def iso_timezone(dt: datetime) -> str:
     off = dt.utcoffset()
     if off is not None:
         if off.days < 0:
@@ -104,8 +106,9 @@ def iso_timezone(dt) -> str:
             off = -off
         else:
             sign = "+"
-        hh, mm = divmod(off, timedelta(hours=1))
-        mm //= timedelta(minutes=1)
+        hh_delta, mm_delta = divmod(off, timedelta(hours=1))
+        hh = int(hh_delta.total_seconds() / 3600) if isinstance(hh_delta, timedelta) else hh_delta
+        mm = int(mm_delta.total_seconds() / 60)
         return "%s%02d:%02d" % (sign, hh, mm)
     else:
         return ''

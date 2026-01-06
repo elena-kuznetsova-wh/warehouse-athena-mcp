@@ -29,24 +29,23 @@ except ImportError:
     logging.error('MCP SDK not found. Install with: pip install mcp')
     sys.exit(1)
 
-from mcp_athena_analytics.config import MCP_ROOT
+from config import MCP_ROOT
 
 # Load environment variables
-from mcp_athena_analytics.lib.confutils import load_env  # noqa: E402
+from lib.confutils import load_env  # noqa: E402
 
 load_env(
     env_path=MCP_ROOT / '.env',
     local_env_path=MCP_ROOT / '.env.local',
 )
 
-from mcp_athena_analytics.lib import jsonutils  # noqa: E402
-from mcp_athena_analytics.lib import loggerutils  # noqa: E402
-
-from mcp_athena_analytics.athena_tools.registry import (  # noqa: E402
+from athena_tools.registry import (  # noqa: E402
     TOOL_REGISTRY,
     TOOL_REGISTRY_DICT,
 )
-from mcp_athena_analytics.logging_setup import setup_mcp_logging  # noqa: E402
+from lib import jsonutils  # noqa: E402
+from lib import loggerutils  # noqa: E402
+from logging_setup import setup_mcp_logging  # noqa: E402
 
 setup_mcp_logging(MCP_ROOT.parent / 'tmp')
 logger = loggerutils.getLogger('analytics')
@@ -250,6 +249,9 @@ async def handle_health(request: Request) -> Response:
     )
 
 
+# CORS configuration from environment
+ALLOWED_ORIGINS = os.environ.get('MCP_ALLOWED_ORIGINS', 'http://localhost:*').split(',')
+
 # Starlette app with CORS middleware
 app = Starlette(
     debug=False,
@@ -261,9 +263,9 @@ app = Starlette(
     middleware=[
         Middleware(
             CORSMiddleware,
-            allow_origins=['*'],  # Restrict in production
+            allow_origins=ALLOWED_ORIGINS,
             allow_methods=['GET', 'POST'],
-            allow_headers=['*'],
+            allow_headers=['Authorization', 'Content-Type'],
         )
     ],
 )

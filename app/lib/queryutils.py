@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from dateutil.relativedelta import relativedelta
-from mcp_athena_analytics.lib import timeutils
+from lib import timeutils
 
 
 def _validate_alias(alias: str | None) -> None:
